@@ -28,6 +28,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn.ghost { background: #fff; color: var(--ink); box-shadow: 0 3px 0 var(--line); border: 2px solid var(--line); }
 .btn.icon { padding: 8px 12px; }
 .btn.sm { padding: 4px 10px; font-size: .85rem; }
+.tools { display: inline-flex; gap: 6px; }
+.btn.tog { position: relative; padding: 8px 10px; }
+.btn.tog.off { background: #eef0f5; color: transparent; text-shadow: 0 0 0 #9aa3b5; }
+.btn.tog.off::after { content: ''; position: absolute; left: 18%; right: 18%; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 3px; background: #d2413a; transform: rotate(-45deg); }
+.sayagain { white-space: nowrap; }
+.qmeta .sayagain { margin-left: auto; }
+.bubble .sayagain { display: block; margin-top: 10px; }
 .btn.go { background: var(--go); font-size: 1.15rem; padding: 12px 28px; }
 .bigbtn { display: flex; flex-direction: column; align-items: center; font-size: 1.2rem; padding: 14px 22px; flex: 1 1 220px; }
 .bigbtn small { font-weight: normal; font-size: .8rem; opacity: .95; }

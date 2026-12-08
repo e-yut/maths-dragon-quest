@@ -18,7 +18,7 @@ const App = (() => {
   const strip = h => String(h == null ? '' : h).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
   /* ---------- saved progress ---------- */
-  let S = { stars: {}, medals: {}, mute: false };
+  let S = { stars: {}, medals: {}, mute: false, music: true, read: true };
   try { S = Object.assign(S, JSON.parse(localStorage.getItem('mdq') || '{}')); } catch (e) { /* ignore */ }
   const save = () => { try { localStorage.setItem('mdq', JSON.stringify(S)); } catch (e) { /* ignore */ } };
   const starsOf = id => S.stars[id] || 0;
@@ -89,15 +89,35 @@ const App = (() => {
   };
 
   /* ---------- screens ---------- */
-  const show = (node, cls) => { app.className = cls || ''; app.innerHTML = ''; app.appendChild(node); window.scrollTo(0, 0); };
+  /* reader = reads the current screen's question or introduction aloud (never the header) */
+  let reader = null;
+  const show = (node, cls) => { Sound.hush(); reader = null; app.className = cls || ''; app.innerHTML = ''; app.appendChild(node); window.scrollTo(0, 0); };
+  const setReader = fn => { reader = fn; if (S.read) fn(); };
+  const againBtn = () => {
+    const b = el('button', 'btn ghost sm sayagain', '🔈 Read to me'); b.type = 'button'; b.hidden = !Sound.canSpeak;
+    b.onclick = () => { if (reader) reader(); };
+    return b;
+  };
+  const toggle = (icon, label, key, onVal, change) => {
+    const b = el('button', 'btn ghost icon tog', icon);
+    const paint = () => { const on = S[key] === onVal; b.classList.toggle('off', !on); b.title = `${label}: ${on ? 'on' : 'off'}`; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', on); };
+    b.onclick = () => { S[key] = !S[key]; save(); paint(); sfx.tap(); if (change) change(S[key] === onVal); };
+    paint(); return b;
+  };
+  const tools = () => {
+    const t = el('span', 'tools');
+    t.appendChild(toggle('🎵', 'Background music', 'music', true, on => Sound.music(on)));
+    if (Sound.canSpeak) t.appendChild(toggle('🗣️', 'Read questions aloud', 'read', true, on => { if (on && reader) reader(); else Sound.hush(); }));
+    t.appendChild(toggle('🔔', 'Sound effects', 'mute', false));
+    return t;
+  };
+  Sound.music(S.music);
   const topbar = (title, back, sub) => {
     const b = el('header', 'bar');
     if (back) { const a = el('button', 'btn ghost back', '⬅ Back'); a.onclick = () => { sfx.tap(); location.hash = back; }; b.appendChild(a); }
     b.appendChild(el('h1', '', title));
     if (sub) b.appendChild(el('span', 'barsub', sub));
-    const m = el('button', 'btn ghost icon', S.mute ? '🔇' : '🔊'); m.title = 'Sound on/off';
-    m.onclick = () => { S.mute = !S.mute; save(); m.textContent = S.mute ? '🔇' : '🔊'; sfx.tap(); };
-    b.appendChild(m); return b;
+    b.appendChild(tools()); return b;
   };
 
   const home = () => {
@@ -154,7 +174,14 @@ const App = (() => {
     p.onclick = () => play({ mode: 'practice', title: t.name, back: '#/t/' + t.id, starKey: t.id, qs: topicSession(t, 8), again: () => topicSession(t, 8) });
     const q = el('button', 'btn bigbtn test', `🏆 Test ${S.medals[t.id] || ''}<small>8 questions, one try each</small>`);
     q.onclick = () => play({ mode: 'test', title: t.name + ' test', back: '#/t/' + t.id, starKey: t.id, medalKey: t.id, qs: topicSession(t, 8), again: () => topicSession(t, 8) });
-    acts.append(p, q); card.appendChild(acts); w.appendChild(card); show(w);
+    acts.append(p, q); card.appendChild(acts); w.appendChild(card);
+    card.querySelector('.bubble').appendChild(againBtn());
+    show(w);
+    setReader(() => {
+      const eg = card.querySelector('.eg'); let egText = '';
+      if (eg) { const c = eg.cloneNode(true); c.querySelector('.eglab').remove(); egText = Sound.textOf(c); }
+      Sound.speak(Sound.join([Sound.textOf(card.querySelector('.bubble')), egText && 'For example: ' + egText]));
+    });
   };
 
   /* ---------- scratch pad ---------- */
@@ -189,7 +216,7 @@ const App = (() => {
     quit.onclick = () => { live = null; pad.hide(); if (location.hash === cfg.back) route(); else location.hash = cfg.back; };
     const info = el('span', 'barsub');
     const padb = el('button', 'btn ghost icon', '✏️'); padb.title = 'Scratch pad'; padb.onclick = () => pad.toggle();
-    bar.append(quit, el('h1', '', (cfg.mode === 'test' ? '🏆 ' : '🎮 ') + cfg.title), info, padb);
+    bar.append(quit, el('h1', '', (cfg.mode === 'test' ? '🏆 ' : '🎮 ') + cfg.title), info, padb, tools());
     const track = el('div', 'track', '<div class="trail"><i></i></div><span class="runner">🐉</span><span class="goal">🏰</span>');
     const card = el('div', 'card qcard');
     const meta = el('div', 'qmeta'), host = el('div', 'qhost'), fb = el('div', 'fb'), btns = el('div', 'qbtns');
@@ -206,8 +233,10 @@ const App = (() => {
     const load = () => {
       const q = qs[st.i]; st.tries = 0; st.done = false; st.canNext = false;
       meta.innerHTML = `<span class="qno">Question ${st.i + 1} of ${qs.length}</span><span class="tag s-${slug(q.topic.strand)}">${q.topic.icon} ${q.topic.name}</span><span class="kind">${KIND[q.kind] || ''}</span>`;
+      meta.appendChild(againBtn());
       host.innerHTML = ''; say('', '');
       st.w = Engine.render(q, host, ev => { if (ev === 'enter') check(); });
+      setReader(() => Sound.speak(Sound.join(['.qprompt', '.qvisual .bigsum', '.qwidget .fillrow', '.qhow'].map(s => Sound.textOf(host.querySelector(s))))));
       hintB.hidden = cfg.mode === 'test' || !q.hint; checkB.hidden = false; nextB.hidden = true;
       card.classList.remove('good', 'bad'); hud();
       if (window.matchMedia && matchMedia('(pointer:fine)').matches) { try { st.w.focus(); } catch (e) { /* ignore */ } }
@@ -217,6 +246,7 @@ const App = (() => {
       st.streak = ok && pts === 1 ? st.streak + 1 : 0; st.best = Math.max(st.best, st.streak);
       st.log.push({ q, ok, pts });
       try { st.w.lock(); } catch (e) { /* ignore */ }
+      Sound.hush();
       checkB.hidden = true; hintB.hidden = true; nextB.hidden = false;
       nextB.textContent = st.i === qs.length - 1 ? 'Finish 🏁' : 'Next ➜';
       card.classList.add(ok ? 'good' : 'bad'); st.i++; hud(); st.i--;
