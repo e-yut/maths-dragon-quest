@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maths Dragon Quest – self-test</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<h1>Self-test</h1>
+<pre id="out">running…</pre>
+<div id="host" style="position:absolute;left:-9999px;width:800px"></div>
+<script src="js/util.js"></script>
+<script src="js/gens.js"></script>
+<script src="js/y1.js"></script>
+<script src="js/y2.js"></script>
+<script src="js/y3.js"></script>
+<script src="js/y4.js"></script>
+<script src="js/y5.js"></script>
+<script src="js/y6.js"></script>
+<script src="js/engine.js"></script>
+<script>
+'use strict';
+/* Runs every question generator many times and checks each question is well formed and solvable. */
+window.runSelfTest = (N = 150) => {
+  const fails = {}, kinds = {}, host = document.getElementById('host');
+  let count = 0;
+  const fail = (t, gi, msg, q) => { const k = `${t.id} #${gi}: ${msg}`; if (!fails[k]) fails[k] = { n: 0, eg: q ? String(q.prompt).slice(0, 90) + ' => ' + String(q.answerText).slice(0, 60) : '' }; fails[k].n++; };
+  const ids = T.map(t => t.id);
+  ids.forEach((id, i) => { if (ids.indexOf(id) !== i) fail({ id }, '-', 'duplicate topic id'); });
+  T.forEach(t => {
+    if (!t.intro || !t.gens.length) fail(t, '-', 'missing intro or generators');
+    if (/undefined|NaN/.test(t.intro + (t.eg || ''))) fail(t, '-', 'bad text in intro');
+    t.gens.forEach((g, gi) => {
+      const seen = new Set();
+      for (let n = 0; n < N; n++) {
+        let q;
+        try { q = g(); } catch (e) { fail(t, gi, 'threw ' + e.message); continue; }
+        count++;
+        if (!q || !Engine.types.includes(q.type)) { fail(t, gi, 'bad type ' + (q && q.type)); continue; }
+        kinds[q.kind] = (kinds[q.kind] || 0) + 1;
+        if (!HOW[q.kind]) fail(t, gi, 'bad kind ' + q.kind, q);
+        const txt = JSON.stringify(q, (k, v) => typeof v === 'function' ? undefined : v);
+        if (/undefined|NaN|\bnull\b|Infinity|\[object/.test(txt.replace(/"(hint|visual|given|solution|pre|check|labelFn)":null/g, ''))) fail(t, gi, 'bad text: ' + (txt.match(/.{0,30}(undefined|NaN|null|Infinity|\[object).{0,20}/) || [''])[0], q);
+        if (/\d\.\d{5,}/.test(txt.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/style=\\"[^"]*\\"/g, ''))) fail(t, gi, 'long decimal', q);
+        if (q.answerText == null || q.answerText === '') fail(t, gi, 'no answerText', q);
+        if (q.type === 'mc') {
+          if (!(q.answer >= 0 && q.answer < q.choices.length)) fail(t, gi, 'mc answer index', q);
+          if (q.choices.length < 2) fail(t, gi, 'mc fewer than 2 choices', q);
+          if (new Set(q.choices.map(String)).size !== q.choices.length) fail(t, gi, 'mc duplicate choices', q);
+        }
+        if (q.type === 'fill' && (q.template.match(/__/g) || []).length !== q.answers.length) fail(t, gi, 'fill blank count', q);
+        if (q.type === 'slots') {
+          if ((q.template.match(/\[\]/g) || []).length !== q.answers.length) fail(t, gi, 'slot count', q);
+          const pool = q.tiles.slice();
+          q.answers.forEach(a => { const i = pool.indexOf(a); if (i < 0) fail(t, gi, 'slot answer not in tiles', q); else pool.splice(i, 1); });
+          if (!q.check && new Set(q.tiles).size !== q.tiles.length) {
+            const dupOK = q.tiles.every(x => q.tiles.filter(y => y === x).length === 1 || q.answers.includes(x));
+            if (!dupOK) fail(t, gi, 'duplicate distractor tiles', q);
+          }
+        }
+        if (q.type === 'bins' && q.items.some(i => i[1] >= q.bins.length)) fail(t, gi, 'bin index', q);
+        if (q.type === 'numline') { const k = (q.value - q.min) / q.step; if (Math.abs(k - Math.round(k)) > 1e-6 || q.value < q.min || q.value > q.max) fail(t, gi, 'numline value off grid', q); }
+        if (q.type === 'plot' && q.points.some(p => p[0] < q.min || p[0] > q.max || p[1] < q.min || p[1] > q.max)) fail(t, gi, 'plot point out of range', q);
+        if (q.type === 'bars' && q.values.some(v => v > q.max || Math.abs(v / q.snap - Math.round(v / q.snap)) > 1e-6)) fail(t, gi, 'bar value not reachable', q);
+        if (q.type === 'shade') {
+          const pre = new Set(q.pre || []), sol = q.solution || [];
+          if (sol.some(i => pre.has(i) || i < 0 || i >= q.rows * q.cols)) fail(t, gi, 'shade solution overlaps pre / out of grid', q);
+          if (!sol.length) fail(t, gi, 'shade empty solution', q);
+        }
+        seen.add(txt.replace(/#[0-9a-f]{6}/g, ''));
+        if (n < 25) {
+          try {
+            const w = Engine.render(q, host);
+            if (w.check() !== null) fail(t, gi, 'check() not null before answering', q);
+            const custom = q.type === 'bins' && q.check && q.items.every(i => i[1] < 0);
+            w.reveal();
+            if (!custom && w.check() !== true) fail(t, gi, 'reveal() does not pass check()', q);
+            w.lock();
+          } catch (e) { fail(t, gi, 'widget threw ' + e.message, q); }
+        }
+      }
+      if (seen.size < 2) fail(t, gi, 'only ' + seen.size + ' distinct question(s)');
+    });
+  });
+  host.innerHTML = '';
+  const keys = Object.keys(fails);
+  const perYear = [1, 2, 3, 4, 5, 6].map(y => `Y${y}: ${T.filter(t => t.year === y).length} topics, ${T.filter(t => t.year === y).reduce((a, t) => a + t.gens.length, 0)} generators`).join('\n');
+  const text = `${keys.length ? 'FAILURES: ' + keys.length : 'ALL PASSED'}\n${count} questions generated\n${perYear}\nkinds: ${JSON.stringify(kinds)}\n\n` + keys.map(k => `${k}  (x${fails[k].n})\n    ${fails[k].eg}`).join('\n');
+  document.getElementById('out').textContent = text;
+  return text;
+};
+window.addEventListener('load', () => { try { runSelfTest(+new URLSearchParams(location.search).get('n') || 150); } catch (e) { document.getElementById('out').textContent = 'CRASH ' + e.stack; } });
+window.addEventListener('error', e => { document.getElementById('out').textContent += '\nSCRIPT ERROR ' + e.message + ' @ ' + e.filename + ':' + e.lineno; });
+</script>
+</body>
+</html>
