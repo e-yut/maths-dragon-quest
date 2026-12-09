@@ -86,7 +86,7 @@ const Engine = (() => {
       let i = 0;
       box.innerHTML = `<div class="fillrow">${q.template.replace(/__/g, () => {
         const a = String([].concat(q.answers[i++])[0]), numeric = isNum(norm(a));
-        return `<input class="blank" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="${numeric ? 'decimal' : 'text'}" style="width:${Math.max(2.4, a.length * 0.75 + 1.4)}em" aria-label="answer">`;
+        return `<input class="blank" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="${numeric ? 'none' : 'text'}"${numeric ? ' data-num' : ''} style="width:${Math.max(2.4, a.length * 0.75 + 1.4)}em" aria-label="answer">`;
       })}</div>`;
       const ins = [...box.querySelectorAll('.blank')];
       ins.forEach((inp, k) => {
@@ -238,9 +238,9 @@ const Engine = (() => {
         const lab = i % q.labelEvery === 0, v = rd(q.min + i * q.step, 6);
         s += `<line x1="${X(i)}" x2="${X(i)}" y1="${lab ? 56 : 62}" y2="${lab ? 84 : 78}" class="nl${lab ? ' big' : ''}"/>` + (lab ? `<text x="${X(i)}" y="104" text-anchor="middle" class="ax big">${q.labelFn ? q.labelFn(v) : fmt(v)}</text>` : '');
       }
-      box.innerHTML = mk(`viewBox="0 0 ${Wd} 116" width="${Wd}" height="116">${s}<text class="mark" y="52" text-anchor="middle" visibility="hidden">🐉</text>`, 'numline');
+      box.innerHTML = mk(`viewBox="0 0 ${Wd} 116" width="${Wd}" height="116">${s}<svg class="mark" y="18" width="38" height="38" viewBox="0 0 64 64" visibility="hidden">${DRAGON_BODY}</svg>`, 'numline');
       const sv = box.querySelector('svg'), mark = sv.querySelector('.mark');
-      const paint = () => { mark.setAttribute('visibility', idx === null ? 'hidden' : 'visible'); if (idx !== null) mark.setAttribute('x', X(idx)); };
+      const paint = () => { mark.setAttribute('visibility', idx === null ? 'hidden' : 'visible'); if (idx !== null) mark.setAttribute('x', X(idx) - 19); };
       track(sv, st, e => { const [x] = pt(sv, e), i = Math.max(0, Math.min(n, Math.round((x - L) / w * n))); if (i !== idx) { idx = i; paint(); changed(); } });
       return { check: () => idx === null ? null : Math.abs(q.min + idx * q.step - q.value) < 1e-9, reveal: () => { idx = Math.round((q.value - q.min) / q.step); paint(); } };
     }

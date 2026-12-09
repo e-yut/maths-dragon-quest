@@ -1,5 +1,9 @@
 'use strict';
 /* Helpers, picture builders (V) and question builders (Q). */
+/* Dewi the red dragon, drawn as a picture so he is red on every device */
+const DRAGON_BODY = '<path d="M24 32 6 8l5 20-9-1 12 14z" fill="#a3140f"/><path d="M12 54Q0 52 3 41l-3-2 6-5 2 8q1 5 9 4z" fill="#d81f17"/><ellipse cx="26" cy="45" rx="15" ry="14" fill="#e0261c"/><ellipse cx="29" cy="48" rx="8.5" ry="10" fill="#ffd98a"/><path d="M22 44h14M22 49h14M24 54h10" stroke="#e9b85c" stroke-width="1.2" fill="none"/><ellipse cx="18" cy="59" rx="6" ry="3.5" fill="#b8170f"/><ellipse cx="35" cy="59" rx="6" ry="3.5" fill="#b8170f"/><path d="M35 12 31 1l9 8zM46 10l4-9 3 11z" fill="#ffe7a8"/><circle cx="42" cy="22" r="14" fill="#e0261c"/><ellipse cx="53" cy="27" rx="9" ry="7.5" fill="#ec3a2e"/><circle cx="41" cy="19" r="4.8" fill="#fff"/><circle cx="42.4" cy="19.6" r="2.5" fill="#1d1d2b"/><circle cx="43.3" cy="18.6" r=".9" fill="#fff"/><circle cx="57" cy="24.5" r="1.1" fill="#7d0d09"/><path d="M47 30q6 4 12-1" stroke="#7d0d09" stroke-width="1.6" stroke-linecap="round" fill="none"/><circle cx="35.5" cy="27" r="2.6" fill="#ff9d8a" opacity=".85"/>';
+const DRAGON_SVG = `<svg class="dragon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Dewi the red dragon">${DRAGON_BODY}</svg>`;
+
 const R = {
   int: (a, b) => a + Math.floor(Math.random() * (b - a + 1)),
   pick: a => a[Math.floor(Math.random() * a.length)],
@@ -355,5 +359,5 @@ const Q = {
   plot(prompt, min, max, points, o = {}) { return { type: 'plot', kind: 'draw', prompt, min, max, points, given: o.given || [], poly: !!o.poly, answerText: points.map(p => `(${fmt(p[0])}, ${fmt(p[1])})`).join(' and '), visual: o.visual, hint: o.hint || 'Along the corridor, then up the stairs: x first, then y.', how: '📍 Tap the grid to place a point (tap it again to remove it)' }; },
   bars(prompt, labels, values, max, step, o = {}) { return { type: 'bars', kind: 'draw', prompt, labels, values, max, step, snap: o.snap || step, title: o.title, answerText: labels.map((l, i) => `${l}: ${values[i]}`).join(', '), visual: o.visual, hint: o.hint || 'Read each number in the table, then pull the bar up to that height.', how: '📊 Tap or drag in each column to set the height of the bar' }; },
   angle(prompt, deg, o = {}) { return { type: 'angle', kind: 'draw', prompt, deg, tol: o.tol || 5, answerText: V.angle(deg, { label: deg + '°', size: 130 }), hint: o.hint || 'Start at 0° on the right and count round the protractor.', how: '📐 Drag the red arm round the protractor' }; },
-  numline(prompt, o) { return { type: 'numline', kind: 'drag', prompt, min: o.min, max: o.max, step: o.step, value: o.value, labelEvery: o.labelEvery || 1, labelFn: o.labelFn, answerText: o.answerText || fmt(o.value), hint: o.hint || 'Count the jumps between the numbers you can see.', how: '🐉 Tap or drag along the number line to move the dragon' }; }
+  numline(prompt, o) { return { type: 'numline', kind: 'drag', prompt, min: o.min, max: o.max, step: o.step, value: o.value, labelEvery: o.labelEvery || 1, labelFn: o.labelFn, answerText: o.answerText || fmt(o.value), hint: o.hint || 'Count the jumps between the numbers you can see.', how: DRAGON_SVG + ' Tap or drag along the number line to move the dragon' }; }
 };

@@ -25,6 +25,19 @@ This branch (`version-2`, the default) adds sound. The original app is kept unch
 - The 🔔 button switches the sound effects on or off. All three choices are remembered on the device.
 - The app picks the most natural British English voice installed, so voice quality depends on the browser and device (Microsoft Edge and Chrome offer the most natural voices).
 
+## Version 3: the walk-around school
+
+The `version-3` branch turns the menus into a 2D school you can explore. Versions 1 and 2 stay unchanged on their own branches.
+
+- **Free roaming**: a corridor leads to six classrooms (one per year group) and a shop. Each topic is a desk: **sit down** to open its introduction, practice and test, and **stand up** to leave. The teacher's desk holds the Mystery Mix and the Dragon Test.
+- **Avatars**: four boys and four girls. Everyone starts in a bottle green polo shirt with black shorts or a black skirt.
+- **Shop**: 50 outfits and accessories (hats, tops, jumpers, hoodies, trousers, shoes, backpacks, balls, a tennis racket and more). Each one is greyed out until it is unlocked with a key, and can then be bought with dragon coins. The mirror in the shop changes the outfit or the avatar.
+- **Rewards**: a test gives 1 dragon coin 🪙 per correct answer. A finished practice gives 1 key 🗝️, or 2 for a perfect score.
+- **Controls**: arrow keys to walk, `,` for action and `.` for cancel (Escape also cancels); or click or tap where you want to go. Touch screens get an 8-way pad with A (action) and B (cancel) buttons. The `,` and `.` keys do nothing while you are typing an answer.
+- **Number pad**: answers that need a number open an on-screen number pad. Word answers use the device keyboard.
+- **Voice**: the 👩 / 👨 button switches the narrator between a female and a male voice. If the device has no voice of that kind, the pitch is changed instead.
+- Dewi the dragon is now red.
+
 ## Running it
 
 There is nothing to build or install. Open `index.html` in a modern browser, or serve the folder:
@@ -46,7 +59,10 @@ and visit http://127.0.0.1:8765/
 | `js/y1.js` to `js/y6.js` | Topics for each year: introduction, example and generators |
 | `js/engine.js` | Renders and marks each kind of question widget |
 | `js/audio.js` | Background music, and turning questions into spoken words |
-| `js/app.js` | Screens, game sessions, scoring and saved progress |
+| `js/avatar.js` | Avatars, the 50 shop items and how they are drawn |
+| `js/world.js` | The school map: rooms, desks, movement and controls |
+| `js/shop.js` | Shop, wardrobe mirror and avatar chooser |
+| `js/app.js` | Screens, game sessions, scoring, number pad and saved progress |
 | `selftest.html` | Automated check of every generator and widget |
 
 ## Self-test

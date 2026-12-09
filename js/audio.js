@@ -129,7 +129,10 @@ const Sound = (() => {
 
   /* ---------- read aloud ---------- */
   const synth = window.speechSynthesis || null;
-  let voice = null, token = 0, pending = null;
+  let voice = null, token = 0, pending = null, gender = 'female', matched = false;
+  const FEMALE = /\bfemale\b|\bwoman\b|sonia|libby|maisie|hazel|susan|serena|kate|martha|stephanie|zira|jenny|aria|michelle|emma|ava|samantha|karen|moira|tessa|fiona|catherine|natasha|clara|heather|linda|amy|olivia|mia|bella|abbi|hollie|molly|elli|sara\b/i;
+  const MALE = /(^|[^a-z])male\b|\bman\b|ryan|thomas|george|daniel|oliver|arthur|david|mark\b|guy\b|james|william|noah|elliot|ethan|alfie|liam|connor|christopher|eric|brian|andrew|davis|roger|steffan|tony|jacob|jason|fred|ralph|aaron|gordon|rishi|alex\b|lee\b|tom\b/i;
+  const sex = name => MALE.test(name) ? 'male' : FEMALE.test(name) ? 'female' : '';
   const score = v => {
     const lang = (v.lang || '').replace('_', '-').toLowerCase(), name = v.name || '';
     if (!lang.startsWith('en')) return -1;
@@ -137,16 +140,18 @@ const Sound = (() => {
     if (/natural/i.test(name)) s += 10;
     if (/neural|premium|enhanced|siri/i.test(name)) s += 6;
     if (/online/i.test(name)) s += 3;
-    if (/google uk english female/i.test(name)) s += 5; else if (/google/i.test(name)) s += 2;
-    if (/sonia|libby|maisie|hazel|susan|serena|kate|martha|stephanie/i.test(name)) s += 2;
-    return s;
+    if (/google uk english/i.test(name)) s += 5; else if (/google/i.test(name)) s += 2;
+    const g = sex(name);
+    if (g === gender) s += 30; else if (g) s -= 30;
+    return Math.max(0, s);
   };
   const chooseVoice = () => {
     if (!synth) return;
     let best = null, top = -1;
     synth.getVoices().forEach(v => { const s = score(v); if (s > top) { top = s; best = v; } });
-    voice = best;
+    voice = best; matched = !!best && sex(best.name) === gender;
   };
+  const setVoice = g => { gender = g === 'male' ? 'male' : 'female'; chooseVoice(); };
   if (synth) {
     chooseVoice();
     if (synth.addEventListener) synth.addEventListener('voiceschanged', chooseVoice);
@@ -169,7 +174,7 @@ const Sound = (() => {
       bits.forEach((b, i) => {
         const u = new SpeechSynthesisUtterance(b);
         if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-GB';
-        u.rate = 0.92; u.pitch = 1.05;
+        u.rate = 0.92; u.pitch = matched ? (gender === 'male' ? 0.95 : 1.05) : (gender === 'male' ? 0.55 : 1.3);
         if (i === 0) u.onstart = () => { if (my === token) duck(true); };
         if (i === bits.length - 1) u.onend = u.onerror = () => { if (my === token) duck(false); };
         try { synth.speak(u); } catch (e) { /* ignore */ }
@@ -177,5 +182,5 @@ const Sound = (() => {
     }, 70);
   };
 
-  return { music, speak, hush, textOf, clean, join, canSpeak: !!synth, voiceName: () => voice ? voice.name : '' };
+  return { music, speak, hush, textOf, clean, join, canSpeak: !!synth, setVoice, voiceGender: () => gender, voiceMatched: () => matched, voiceName: () => voice ? voice.name : '' };
 })();
